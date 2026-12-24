@@ -10,15 +10,17 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
-from datetime import date, timedelta
+from collections import Counter
+from datetime import date
 from pathlib import Path
 
 from mifit_steps_sync.config import Settings
-from mifit_steps_sync.google_sheets import open_worksheet, read_sheet_weeks
+from mifit_steps_sync.google_sheets import open_worksheet, read_sheet_days
 from mifit_steps_sync.weekly import (
-    aggregate_weeks,
-    latest_completed_sunday,
+    index_step_days,
+    latest_completed_day,
     load_step_days,
+    week_monday,
 )
 
 
@@ -33,40 +35,34 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _comparison_rows(settings: Settings, steps_json: Path, today: date) -> list[dict[str, object]]:
-    totals = aggregate_weeks(load_step_days(steps_json))
-    weeks = read_sheet_weeks(open_worksheet(settings))
-    cutoff = latest_completed_sunday(today)
+    steps = index_step_days(load_step_days(steps_json))
+    days = read_sheet_days(open_worksheet(settings), settings)
+    cutoff = latest_completed_day(today)
     rows: list[dict[str, object]] = []
 
-    for week in weeks:
-        sunday = week.monday + timedelta(days=6)
-        if sunday > cutoff:
+    for day in days:
+        if day.day > cutoff:
             continue
-        total = totals.get(week.monday)
-        if total is None:
+        mifit_steps = steps.get(day.day)
+        if mifit_steps is None:
             status = "no_source"
-        elif total.source_days != 7:
-            status = "incomplete_source"
-        elif week.stored_steps is None:
-            status = "sheet_blank"
-        elif week.stored_steps == total.steps:
+        elif day.stored_steps is None:
+            status = "formula_blank" if day.has_formula else "sheet_blank"
+        elif day.stored_steps == mifit_steps:
             status = "match"
         else:
             status = "mismatch"
-        mifit_steps = total.steps if total else None
         rows.append(
             {
-                "sheet_row": week.row,
-                "month": week.month_label,
-                "week_number": week.week_number,
-                "monday": week.monday.isoformat(),
-                "sunday": sunday.isoformat(),
-                "sheet_steps": week.stored_steps,
+                "sheet_row": day.row,
+                "target_cell": f"{settings.steps_column}{day.row}",
+                "date": day.day.isoformat(),
+                "monday": week_monday(day.day).isoformat(),
+                "sheet_steps": day.stored_steps,
                 "mifit_steps": mifit_steps,
-                "source_days": total.source_days if total else 0,
                 "delta": (
-                    mifit_steps - week.stored_steps
-                    if mifit_steps is not None and week.stored_steps is not None
+                    mifit_steps - day.stored_steps
+                    if mifit_steps is not None and day.stored_steps is not None
                     else None
                 ),
                 "status": status,
@@ -76,15 +72,21 @@ def _comparison_rows(settings: Settings, steps_json: Path, today: date) -> list[
 
 
 def _print_rows(rows: list[dict[str, object]]) -> None:
-    headers = ("row", "monday", "sheet", "mifit", "days", "delta", "status")
+    counts = Counter(str(row["status"]) for row in rows)
+    print(f"Compared {len(rows)} completed daily rows.")
+    for status, count in sorted(counts.items()):
+        print(f"{status}: {count}")
+    issues = [row for row in rows if row["status"] not in {"match", "sheet_blank"}]
+    if not issues:
+        return
+    headers = ("cell", "date", "sheet", "mifit", "delta", "status")
     print("  ".join(f"{header:>12}" for header in headers))
-    for row in rows:
+    for row in issues:
         values = (
-            row["sheet_row"],
-            row["monday"],
+            row["target_cell"],
+            row["date"],
             row["sheet_steps"] if row["sheet_steps"] is not None else "-",
             row["mifit_steps"] if row["mifit_steps"] is not None else "-",
-            row["source_days"],
             row["delta"] if row["delta"] is not None else "-",
             row["status"],
         )
@@ -112,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     except (FileNotFoundError, OSError, ValueError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    blocking = {"mismatch", "no_source", "incomplete_source"}
+    blocking = {"mismatch", "no_source", "formula_blank"}
     return 2 if any(row["status"] in blocking for row in rows) else 0
 
 

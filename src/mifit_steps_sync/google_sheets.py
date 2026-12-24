@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from .config import Settings
-from .models import PlannedUpdate, SheetWeek
+from .models import PlannedUpdate, SheetDay
 from .weekly import parse_optional_steps, parse_sheet_rows
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
@@ -47,35 +48,45 @@ def open_worksheet(settings: Settings) -> Any:
     return spreadsheet.worksheet(settings.worksheet_name)
 
 
-def read_sheet_weeks(worksheet: Any) -> list[SheetWeek]:
+def read_sheet_days(worksheet: Any, settings: Settings) -> list[SheetDay]:
     from gspread.utils import DateTimeOption, ValueRenderOption
 
     values = worksheet.get(
-        "A:D",
+        f"{settings.day_column}{settings.first_data_row}:{settings.steps_column}",
         value_render_option=ValueRenderOption.unformatted,
         date_time_render_option=DateTimeOption.serial_number,
     )
-    return parse_sheet_rows(values)
+    days = parse_sheet_rows(values, first_row=settings.first_data_row)
+    formulas = worksheet.get(
+        f"{settings.steps_column}{settings.first_data_row}:{settings.steps_column}",
+        value_render_option=ValueRenderOption.formula,
+    )
+    formula_rows = {
+        row
+        for row, values in enumerate(formulas, start=settings.first_data_row)
+        if values and str(values[0]).startswith("=")
+    }
+    return [replace(day, has_formula=day.row in formula_rows) for day in days]
 
 
-def apply_updates(worksheet: Any, updates: Sequence[PlannedUpdate]) -> None:
+def apply_updates(worksheet: Any, updates: Sequence[PlannedUpdate], steps_column: str) -> None:
     if not updates:
         return
-    payload = [{"range": f"D{item.row}", "values": [[item.steps]]} for item in updates]
+    payload = [{"range": f"{steps_column}{item.row}", "values": [[item.steps]]} for item in updates]
     worksheet.batch_update(payload, raw=True)
 
 
-def verify_updates(worksheet: Any, updates: Sequence[PlannedUpdate]) -> None:
+def verify_updates(worksheet: Any, updates: Sequence[PlannedUpdate], steps_column: str) -> None:
     from gspread.utils import ValueRenderOption
 
     if not updates:
         return
-    ranges = [f"D{item.row}" for item in updates]
+    ranges = [f"{steps_column}{item.row}" for item in updates]
     results = worksheet.batch_get(ranges, value_render_option=ValueRenderOption.unformatted)
     failures: list[str] = []
     for item, result in zip(updates, results, strict=True):
         actual = result[0][0] if result and result[0] else None
         if parse_optional_steps(actual) != item.steps:
-            failures.append(f"D{item.row}: expected {item.steps}, got {actual!r}")
+            failures.append(f"{steps_column}{item.row}: expected {item.steps}, got {actual!r}")
     if failures:
         raise RuntimeError("Google Sheets verification failed: " + "; ".join(failures))

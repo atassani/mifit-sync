@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,15 @@ class Settings:
     oauth_client_file: Path
     oauth_token_file: Path
     steps_export_path: Path
+    first_data_row: int = 2
+    day_column: str = "A"
+
+    @property
+    def steps_column(self) -> str:
+        from gspread.utils import a1_to_rowcol, rowcol_to_a1
+
+        _, column = a1_to_rowcol(f"{self.day_column}1")
+        return rowcol_to_a1(1, column + 1)[:-1]
 
     @classmethod
     def from_env(cls, env_file: Path | None = None) -> Settings:
@@ -24,6 +34,15 @@ class Settings:
         worksheet_name = os.getenv("GOOGLE_WORKSHEET_NAME", "").strip()
         if not worksheet_name:
             raise ValueError("GOOGLE_WORKSHEET_NAME is missing; copy .env.example to .env")
+        try:
+            first_data_row = int(os.getenv("GOOGLE_FIRST_DATA_ROW", "2"))
+        except ValueError as exc:
+            raise ValueError("GOOGLE_FIRST_DATA_ROW must be a positive row number") from exc
+        if first_data_row < 1:
+            raise ValueError("GOOGLE_FIRST_DATA_ROW must be a positive row number")
+        day_column = os.getenv("GOOGLE_DAY_COLUMN", "").strip().upper()
+        if not re.fullmatch(r"[A-Z]{1,3}", day_column):
+            raise ValueError("GOOGLE_DAY_COLUMN must be a column letter, such as P or AA")
 
         return cls(
             spreadsheet_id=spreadsheet_id,
@@ -37,4 +56,6 @@ class Settings:
             steps_export_path=Path(
                 os.getenv("MIFIT_STEPS_EXPORT_PATH", "exports/2026/steps.json")
             ).expanduser(),
+            first_data_row=first_data_row,
+            day_column=day_column,
         )

@@ -6,10 +6,9 @@ from typing import TextIO
 from .models import PlannedUpdate
 
 
-def print_updates(updates: Iterable[PlannedUpdate], out: TextIO) -> None:
+def print_updates(updates: Iterable[PlannedUpdate], out: TextIO, steps_column: str) -> None:
     for item in updates:
         print(
-            f"row {item.row}: {item.monday.isoformat()}..{item.sunday.isoformat()} "
-            f"-> {item.steps} steps ({item.source_days}/7 source days)",
+            f"{steps_column}{item.row}: {item.day.isoformat()} -> {item.steps} steps",
             file=out,
         )

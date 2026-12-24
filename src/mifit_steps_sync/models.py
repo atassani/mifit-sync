@@ -11,26 +11,19 @@ class StepDay:
 
 
 @dataclass(frozen=True)
-class WeeklyTotal:
-    monday: date
-    sunday: date
-    steps: int
-    source_days: int
-
-
-@dataclass(frozen=True)
-class SheetWeek:
+class SheetDay:
     row: int
-    month_label: str
-    week_number: str
-    monday: date
+    day: date
     stored_steps: int | None
+    has_formula: bool = False
+
+    @property
+    def can_fill(self) -> bool:
+        return self.stored_steps is None and not self.has_formula
 
 
 @dataclass(frozen=True)
 class PlannedUpdate:
     row: int
-    monday: date
-    sunday: date
+    day: date
     steps: int
-    source_days: int
