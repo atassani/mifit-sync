@@ -1,0 +1,21 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# OAuth credentials and tokens
+secrets/
+
+# Personal Xiaomi exports and generated reports
+exports/
+reports/
+/steps.json
+*.json.partial
+/xiaomi-login-qr.png
+
+# Local editor and OS files
+.DS_Store
+.idea/
+.vscode/
