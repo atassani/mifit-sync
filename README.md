@@ -1,4 +1,4 @@
-# Mi Fitness weekly steps sync
+# mifit-sync
 
 This project reconciles daily Mi Fitness step data with daily counts in a private
 Google Sheet, then fills blank cells for completed calendar days.
@@ -9,7 +9,7 @@ The workflow is deliberately split into two commands with different lifecycles:
 1. `tools/compare_export_once.py` is a temporary, read-only migration validator. It reads
    the exported Mi Fitness JSON and the existing daily values in the configured steps column. Delete it after the
    initial process is accepted.
-2. `mifit-steps-sync` is the maintained weekly command. It reads Mi Fitness live and plans
+2. `mifit-sync` is the maintained weekly command. It reads Mi Fitness live and plans
    updates. It is a dry run unless
    `--apply` is passed, never overwrites a nonblank cell, and verifies every write.
 
@@ -67,7 +67,7 @@ client creation. Sign into Google Cloud Console with the account you use for you
 
 1. Open [Personal mode setup](https://console.cloud.google.com/auth/overview/personal).
 2. Select an existing Personal mode project or create a new one. Use the name
-   `mifit-steps-sync` if Google lets you name it.
+   `mifit-sync` if Google lets you name it.
 3. In **Application type**, choose **Desktop app**.
 4. Review the terms, check the agreement box if you agree, and click **Continue**.
 5. In the confirmation window, click **Download JSON**. Save the file before closing
@@ -135,7 +135,7 @@ these steps as an alternative to Personal mode:
 1. Select the project and enable the Sheets API using the steps above.
 2. Open [Google Auth Platform → Branding](https://console.cloud.google.com/auth/branding).
 3. If prompted to set up Google Auth Platform, choose **Get started**, enter an app name
-   such as `Mi Fitness Steps Sync`, select your email for support, and proceed.
+   such as `mifit-sync`, select your email for support, and proceed.
 4. Choose **External** for a personal Google account; **Internal** is available for
    eligible Google Workspace organization projects. Enter your contact email and finish
    the setup after reviewing the data policy.
@@ -172,13 +172,13 @@ After the reconciliation is accepted, remove `tools/compare_export_once.py` and 
 Preview only:
 
 ```bash
-mifit-steps-sync
+mifit-sync
 ```
 
 Write and verify the planned cells:
 
 ```bash
-mifit-steps-sync --apply
+mifit-sync --apply
 ```
 
 The last eligible date is yesterday in the computer's local calendar. Each day is

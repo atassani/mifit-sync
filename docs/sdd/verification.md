@@ -59,4 +59,4 @@ Remaining checks:
 
 1. Review every discrepancy in the manually populated period.
 2. Review the live dry run plan.
-3. Then run `mifit-steps-sync --apply` and verify the saved cells.
+3. Then run `mifit-sync --apply` and verify the saved cells.

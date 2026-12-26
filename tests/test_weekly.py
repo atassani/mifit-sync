@@ -3,9 +3,9 @@ from __future__ import annotations
 import unittest
 from datetime import date, timedelta
 
-from mifit_steps_sync.models import SheetDay, StepDay
-from mifit_steps_sync.planner import plan_blank_day_updates
-from mifit_steps_sync.weekly import (
+from mifit_sync.models import SheetDay, StepDay
+from mifit_sync.planner import plan_blank_day_updates
+from mifit_sync.weekly import (
     index_step_days,
     latest_completed_day,
     parse_google_date,

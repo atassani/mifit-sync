@@ -14,9 +14,9 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from mifit_steps_sync.config import Settings
-from mifit_steps_sync.google_sheets import open_worksheet, read_sheet_days
-from mifit_steps_sync.weekly import (
+from mifit_sync.config import Settings
+from mifit_sync.google_sheets import open_worksheet, read_sheet_days
+from mifit_sync.weekly import (
     index_step_days,
     latest_completed_day,
     load_step_days,

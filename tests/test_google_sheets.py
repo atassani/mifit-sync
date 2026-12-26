@@ -4,9 +4,9 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from mifit_steps_sync.config import Settings
-from mifit_steps_sync.google_sheets import apply_updates, read_sheet_days, verify_updates
-from mifit_steps_sync.models import PlannedUpdate
+from mifit_sync.config import Settings
+from mifit_sync.google_sheets import apply_updates, read_sheet_days, verify_updates
+from mifit_sync.models import PlannedUpdate
 
 
 class FakeWorksheet:

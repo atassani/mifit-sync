@@ -3,7 +3,7 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [project]
-name = "mifit-steps-sync"
+name = "mifit-sync"
 version = "0.1.0"
 description = "Safely sync complete Mi Fitness weeks to Google Sheets."
 readme = "README.md"
@@ -23,10 +23,10 @@ dev = [
 ]
 
 [project.scripts]
-mifit-steps-sync = "mifit_steps_sync.cli_sync:main"
+mifit-sync = "mifit_sync.cli_sync:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/mifit_steps_sync"]
+packages = ["src/mifit_sync"]
 
 [tool.pytest.ini_options]
 addopts = "-q"
